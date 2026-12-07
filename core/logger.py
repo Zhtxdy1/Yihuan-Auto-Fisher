@@ -38,7 +38,7 @@ class QueueHandler(logging.Handler):
             self.handleError(record)
 
 
-def setup_file_logging(log_dir, level=logging.DEBUG):
+def setup_file_logging(log_dir, filename="autofish.log", level=logging.DEBUG):
     """配置文件日志，返回根 logger。重复调用不会叠加 handler。"""
     logger = logging.getLogger(LOGGER_NAME)
     logger.setLevel(logging.DEBUG)
@@ -48,7 +48,7 @@ def setup_file_logging(log_dir, level=logging.DEBUG):
     if not already:
         os.makedirs(log_dir, exist_ok=True)
         handler = RotatingFileHandler(
-            os.path.join(log_dir, "autofish.log"),
+            os.path.join(log_dir, filename),
             maxBytes=MAX_BYTES,
             backupCount=BACKUP_COUNT,
             encoding="utf-8",

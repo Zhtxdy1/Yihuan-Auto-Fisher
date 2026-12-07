@@ -142,7 +142,7 @@ class FisherGUI:
         logger = get_logger()
         if config.LOG_TO_FILE:
             try:
-                setup_file_logging(self._get_log_dir())
+                setup_file_logging(self._get_log_dir(), "yihuan_fisher.log")
             except Exception as error:
                 print("日志文件初始化失败：%s" % error)
         attach_gui_logging(self.log_queue, logging.INFO)
