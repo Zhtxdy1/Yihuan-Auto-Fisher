@@ -1,6 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 # 目录模式打包（不是单文件）：exe 与依赖放在同一目录，启动快、排查方便。
-# 产物：dist/异环自动钓鱼/异环自动钓鱼.exe
+# 产物：dist/Yihuan-Auto-Fisher/Yihuan-Auto-Fisher.exe
 
 
 a = Analysis(
@@ -23,7 +23,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='异环自动钓鱼',
+    name='Yihuan-Auto-Fisher',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -45,5 +45,5 @@ coll = COLLECT(
     strip=False,
     upx=True,
     upx_exclude=[],
-    name='异环自动钓鱼',
+    name='Yihuan-Auto-Fisher',
 )

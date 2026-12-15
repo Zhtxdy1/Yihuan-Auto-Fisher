@@ -16,7 +16,7 @@ import sys
 import zipfile
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-APP_NAME = "异环自动钓鱼"
+APP_NAME = "Yihuan-Auto-Fisher"
 _APP_DIR = os.path.join(_ROOT, "dist", APP_NAME)
 
 

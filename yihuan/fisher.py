@@ -31,6 +31,7 @@ class Fisher:
     DEADZONE         = 10      # 安全区兜底：绿条太窄时至少留出 10px
     LOOP_INTERVAL    = 0.005   # 溜鱼阶段主循环等待，控制频率主要受截图耗时限制
     CHECK_INTERVAL   = 0.1     # 成功/逃脱检测节流
+    SUCCESS_CLICK_INTERVAL = 5.0  # 结算点击后多久没回到抛竿阶段就再点一次
     LOG_INTERVAL     = 0.5     # 溜鱼控制日志间隔（写文件，不进 GUI）
     SLIDER_MEMORY_FRAMES = 15  # 滑条丢失后沿用上一位置的帧数
     BAR_MEMORY_FRAMES    = 10  # 绿条丢失后沿用上一位置的帧数，超过就放弃本帧控制
@@ -64,6 +65,8 @@ class Fisher:
         self._fight_start = None
         self._wait_start = None
         self._last_cast = 0.0
+        self._success_point = None
+        self._success_click_time = None
         self._running = False
         self.capture_method = capture_method
 
@@ -133,6 +136,8 @@ class Fisher:
         self.done = False
         self.state = self.STATE_READY
         self._wait_start = None
+        self._success_point = None
+        self._success_click_time = None
 
         while not self.done:
             if self._stop_requested:
@@ -271,9 +276,6 @@ class Fisher:
             # 进度条会随视角平移，可能暂时移出 ROI；沿用旧值一小会儿，之后必须放弃，
             # 否则会拿过时的区间一直往一个方向按，表现为「一直往某边滑」
             self._bar_miss += 1
-            if now - self._last_log >= self.LOG_INTERVAL:
-                self._last_log = now
-                logger.debug('[溜鱼] 未识别到绿条（连续 %d 帧）' % self._bar_miss)
             if self._bar_miss > self.BAR_MEMORY_FRAMES:
                 self._last_bar = None
                 self._last_slider = None
@@ -371,18 +373,43 @@ class Fisher:
         return matched
 
     def _detect_success(self, screenshot):
+        """检测成功结算，并记下「点击空白区域关闭」这一行的中心位置"""
         success_template = self.templates_mat.get('success')
         if success_template is None:
             return False
-        matched, _, _, _ = find_template(
+        matched, loc, scale, conf = find_template(
             screenshot, success_template,
             scales=[0.9, 1.0, 1.1], threshold=0.75
         )
+        if matched and loc is not None:
+            width = int(success_template.shape[1] * scale)
+            height = int(success_template.shape[0] * scale)
+            self._success_point = (loc[0] + width // 2, loc[1] + height // 2)
         return matched
 
     def _handle_success(self, screenshot):
-        self.humanizer.sleep(0.3)
-        self.controller.press_key(VK_ESC, hold_ms=50)
-        self.state = self.STATE_READY
-        self.done = True
+        """成功结算：点击「点击空白区域关闭」所在位置
+
+        不用 ESC：按 ESC 偶尔不生效，连按又有概率直接退出钓鱼流程；点击不会。
+        点完 SUCCESS_CLICK_INTERVAL 秒内没回到抛竿阶段（没看到 ready 提示）
+        就再点一次，思路和等待上钩的补按 F 一致。
+        """
+        ready_template = self.templates_mat.get('ready')
+        if ready_template is not None:
+            matched, _, _, _ = find_template(
+                screenshot, ready_template,
+                scales=[0.9, 1.0, 1.1], threshold=self.threshold
+            )
+            if matched:
+                self.state = self.STATE_READY
+                self.done = True
+                return
+
+        now = time.time()
+        if (self._success_click_time is None
+                or now - self._success_click_time >= self.SUCCESS_CLICK_INTERVAL):
+            if self._success_point is not None:
+                self.controller.click(self._success_point[0], self._success_point[1])
+                logger.debug("[Fisher] 点击空白区域关闭 (%d, %d)" % self._success_point)
+            self._success_click_time = now
         self.success = True

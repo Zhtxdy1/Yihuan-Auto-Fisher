@@ -15,7 +15,6 @@ import os
 
 import cv2
 import numpy as np
-
 from core.logger import get_logger
 
 logger = get_logger()
@@ -56,16 +55,12 @@ class TemplateSet:
         if path is None or not os.path.exists(path):
             return None
 
-        # cv2.imread 在 Windows 上不支持中文路径（打包后路径含「异环自动钓鱼」），
-        # 返回 None 会报「模板无法解码」。用 fromfile + imdecode 绕开。
+        # cv2.imread 在 Windows 上不支持中文路径，用 fromfile + imdecode 绕开
         try:
             data = np.fromfile(path, dtype=np.uint8)
         except OSError:
             data = None
-
-        image = None
-        if data is not None and data.size > 0:
-            image = cv2.imdecode(data, cv2.IMREAD_COLOR)
+        image = cv2.imdecode(data, cv2.IMREAD_COLOR) if data is not None and data.size else None
 
         if image is None:
             logger.warning(f"模板无法解码 {path}")

@@ -32,8 +32,8 @@ debug/
 /__init__.py
 
 # 模板备份与废弃模板
-yihuan/templates/legacy_*/
-yihuan/templates/Auto_Fish_Start_*.png
+templates/legacy_*/
+templates/Auto_Fish_Start_*.png
 
 # IDE 配置
 .vscode/

@@ -64,6 +64,7 @@ class QueueHandler(logging.Handler):
     def __init__(self, log_queue, level=logging.INFO):
         super().__init__(level)
         self.queue = log_queue
+        # GUI 里不需要时间和级别前缀，保持和旧版 print 一致的观感
         self.setFormatter(logging.Formatter("%(message)s"))
 
     def emit(self, record):

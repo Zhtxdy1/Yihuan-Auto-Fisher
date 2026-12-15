@@ -15,13 +15,6 @@ def capture_printwindow(hwnd):
     使用 PrintWindow 截取窗口客户区（后台截图）
     返回 BGR 的 numpy 数组，失败返回 None
 
-    为什么不能直接用客户区尺寸创建位图
-    ----------------------------------
-    PrintWindow 是从**窗口左上角**开始绘制的，会连同标题栏和边框一起画。
-    如果位图按客户区尺寸创建，标题栏会占掉顶部 30px，客户区被整体下移并裁掉底部，
-    出来的图既不是你要的分辨率，坐标也全部偏移。
-    所以位图按整个窗口尺寸创建，画完再按「客户区相对窗口的偏移」裁出客户区。
-
     GDI 对象统一放在 finally 释放：异常路径不释放会累积句柄，
     跑久了表现为截图失败，甚至 OpenCV 分配内存时报 Insufficient memory。
     """
@@ -32,21 +25,10 @@ def capture_printwindow(hwnd):
         return None
 
     client_rect = win32gui.GetClientRect(hwnd)
-    client_width = client_rect[2] - client_rect[0]
-    client_height = client_rect[3] - client_rect[1]
-    if client_width <= 0 or client_height <= 0:
+    width = client_rect[2] - client_rect[0]
+    height = client_rect[3] - client_rect[1]
+    if width <= 0 or height <= 0:
         return None
-
-    window_rect = win32gui.GetWindowRect(hwnd)
-    window_width = window_rect[2] - window_rect[0]
-    window_height = window_rect[3] - window_rect[1]
-    if window_width <= 0 or window_height <= 0:
-        return None
-
-    # 客户区左上角相对窗口左上角的偏移（无边框窗口时为 0）
-    client_origin = win32gui.ClientToScreen(hwnd, (0, 0))
-    offset_x = max(0, client_origin[0] - window_rect[0])
-    offset_y = max(0, client_origin[1] - window_rect[1])
 
     hwnd_dc = None
     mfc_dc = None
@@ -57,23 +39,20 @@ def capture_printwindow(hwnd):
         mfc_dc = win32ui.CreateDCFromHandle(hwnd_dc)
         save_dc = mfc_dc.CreateCompatibleDC()
         bitmap = win32ui.CreateBitmap()
-        bitmap.CreateCompatibleBitmap(mfc_dc, window_width, window_height)
+        bitmap.CreateCompatibleBitmap(mfc_dc, width, height)
         save_dc.SelectObject(bitmap)
 
         result = ctypes.windll.user32.PrintWindow(
             hwnd, save_dc.GetSafeHdc(), 0x00000002
         )
         if result == 0:
-            save_dc.BitBlt(
-                (0, 0), (window_width, window_height), mfc_dc, (0, 0), win32con.SRCCOPY
-            )
+            save_dc.BitBlt((0, 0), (width, height), mfc_dc, (0, 0), win32con.SRCCOPY)
 
         bmpstr = bitmap.GetBitmapBits(True)
-        full = np.frombuffer(bmpstr, dtype=np.uint8).reshape((window_height, window_width, 4))
-        # 切掉标题栏与边框，只留客户区；alpha 通道一并去掉
-        frame = full[offset_y:offset_y + client_height,
-                     offset_x:offset_x + client_width, :3].copy()
-        del bmpstr, full
+        # 切掉 alpha 通道直接得到 BGR，比 cvtColor 少一次整体分配
+        frame = np.frombuffer(bmpstr, dtype=np.uint8).reshape((height, width, 4))
+        frame = frame[:, :, :3].copy()
+        del bmpstr
         return frame
     finally:
         if bitmap is not None:

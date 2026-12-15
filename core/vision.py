@@ -115,11 +115,7 @@ def find_green_bar(roi, gap_tolerance=None):
     green = roi[:, :, 1].astype(int)
     red = roi[:, :, 2].astype(int)
 
-    # 阈值不能卡太死：夜间环境下绿条是偏亮的青绿色（实测 B=174 G=207 R=47），
-    # 原先要求 green > blue + 40 时 G-B 只有 33，整条被排除，表现就是「晚上完全识别不到」。
-    # 放宽到 G-B>15 / G-R>30 / G>100 后夜间稳定命中；
-    # 白天背景植被变多，靠下面的「水平实心」过滤把碎绿挡掉。
-    mask = (green > 100) & (green > red + 30) & (green > blue + 15)
+    mask = (green > 120) & (green > red + 40) & (green > blue + 40)
     columns = mask.sum(axis=0)
 
     min_height = max(2, int(roi.shape[0] * 0.04))
