@@ -37,7 +37,13 @@ class YihuanController:
         Keyboard.press_key(self.hwnd, vk_code, method='message', hold_ms=max(10, hold))
 
     def key_down(self, vk_code):
-        """溜鱼用的高频按住：不加激活与等待，否则单次换键会拖到 200ms"""
+        """溜鱼用的高频按住。
+
+        每次下发前轻量激活一次：activate 只是同步发一条 WM_ACTIVATE，不等待落定，
+        开销远小于完整 touch（40ms），但能让游戏窗口保持激活态。
+        实测溜鱼偶尔「按了没反应」，表现为游戏收不到 A/D——补上这次激活后正常。
+        """
+        self.activator.activate()
         win32gui.SendMessage(self.hwnd, win32con.WM_KEYDOWN, vk_code, 0)
 
     def key_up(self, vk_code):

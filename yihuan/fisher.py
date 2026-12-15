@@ -271,6 +271,9 @@ class Fisher:
             # 进度条会随视角平移，可能暂时移出 ROI；沿用旧值一小会儿，之后必须放弃，
             # 否则会拿过时的区间一直往一个方向按，表现为「一直往某边滑」
             self._bar_miss += 1
+            if now - self._last_log >= self.LOG_INTERVAL:
+                self._last_log = now
+                logger.debug('[溜鱼] 未识别到绿条（连续 %d 帧）' % self._bar_miss)
             if self._bar_miss > self.BAR_MEMORY_FRAMES:
                 self._last_bar = None
                 self._last_slider = None

@@ -14,6 +14,8 @@ Ready 0.91、Biting 1.03、Success 1.01（正确应为 1.5 倍），
 import os
 
 import cv2
+import numpy as np
+
 from core.logger import get_logger
 
 logger = get_logger()
@@ -54,7 +56,17 @@ class TemplateSet:
         if path is None or not os.path.exists(path):
             return None
 
-        image = cv2.imread(path)
+        # cv2.imread 在 Windows 上不支持中文路径（打包后路径含「异环自动钓鱼」），
+        # 返回 None 会报「模板无法解码」。用 fromfile + imdecode 绕开。
+        try:
+            data = np.fromfile(path, dtype=np.uint8)
+        except OSError:
+            data = None
+
+        image = None
+        if data is not None and data.size > 0:
+            image = cv2.imdecode(data, cv2.IMREAD_COLOR)
+
         if image is None:
             logger.warning(f"模板无法解码 {path}")
             return None
