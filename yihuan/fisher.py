@@ -31,7 +31,7 @@ class Fisher:
     DEADZONE         = 10      # 安全区兜底：绿条太窄时至少留出 10px
     LOOP_INTERVAL    = 0.005   # 溜鱼阶段主循环等待，控制频率主要受截图耗时限制
     CHECK_INTERVAL   = 0.1     # 成功/逃脱检测节流
-    SUCCESS_CLICK_INTERVAL = 5.0  # 结算点击后多久没回到抛竿阶段就再点一次
+    SUCCESS_CLICK_INTERVAL = 3.0  # 结算点击后多久没回到抛竿阶段就再点一次
     LOG_INTERVAL     = 0.5     # 溜鱼控制日志间隔（写文件，不进 GUI）
     SLIDER_MEMORY_FRAMES = 15  # 滑条丢失后沿用上一位置的帧数
     BAR_MEMORY_FRAMES    = 10  # 绿条丢失后沿用上一位置的帧数，超过就放弃本帧控制
@@ -409,7 +409,7 @@ class Fisher:
         if (self._success_click_time is None
                 or now - self._success_click_time >= self.SUCCESS_CLICK_INTERVAL):
             if self._success_point is not None:
-                self.controller.click(self._success_point[0], self._success_point[1])
-                logger.debug("[Fisher] 点击空白区域关闭 (%d, %d)" % self._success_point)
+                self.controller.press_key(0x1B,50) 
+                logger.debug("[Fisher] 按下ESC关闭 ")
             self._success_click_time = now
         self.success = True
